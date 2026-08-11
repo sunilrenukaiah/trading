@@ -53,7 +53,7 @@ class DayResult:
 
 def _predicted_close(signal: Signal, prev_close: float, lookback_df: pd.DataFrame) -> float:
     """Project a target close from recent average daily move in the signal direction."""
-    changes = lookback_df["close"].astype(float).diff().dropna()
+    changes = pd.to_numeric(lookback_df["close"], errors="coerce").diff().dropna()
     avg_move = float(changes.mean()) if len(changes) else 0.0
     magnitude = abs(avg_move) if avg_move != 0 else prev_close * 0.005
     if signal == Signal.BULLISH:
@@ -61,6 +61,13 @@ def _predicted_close(signal: Signal, prev_close: float, lookback_df: pd.DataFram
     if signal == Signal.BEARISH:
         return round(prev_close - magnitude, 4)
     return round(prev_close, 4)
+
+
+def _safe_predicted_close(signal: Signal, prev_close: float, lookback_df: pd.DataFrame) -> float:
+    try:
+        return _predicted_close(signal, prev_close, lookback_df)
+    except Exception:
+        return round(prev_close, 4)
 
 
 @dataclass
@@ -287,7 +294,7 @@ class BacktestEngine:
                         actual=actual,
                         correct=correct,
                         prev_close=prev_close,
-                        predicted_close=_predicted_close(signal, prev_close, lookback_df),
+                        predicted_close=_safe_predicted_close(signal, prev_close, lookback_df),
                         actual_close=curr_close,
                     )
                 )
@@ -422,7 +429,9 @@ class BacktestEngine:
                             actual=actual,
                             correct=correct,
                             prev_close=prev_close,
-                            predicted_close=_predicted_close(signal, prev_close, lookback_df),
+                            predicted_close=_safe_predicted_close(
+                                signal, prev_close, lookback_df
+                            ),
                             actual_close=curr_close,
                         )
                     )

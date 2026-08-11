@@ -28,6 +28,18 @@ def valid_candle_prices(open_, high, low, close) -> bool:
     return all(p is not None and p > 0 for p in prices)
 
 
+def coerce_numeric_ohlcv_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Ensure OHLCV price/volume columns are numeric (patterns use rolling aggregates)."""
+    out = df.copy()
+    for col in ("open", "high", "low", "close"):
+        if col in out.columns:
+            out[col] = pd.to_numeric(out[col], errors="coerce").astype("float64")
+    if "volume" in out.columns:
+        vol = pd.to_numeric(out["volume"], errors="coerce").fillna(0)
+        out["volume"] = vol.clip(lower=0).astype("int64")
+    return out
+
+
 def sanitize_ohlcv_dataframe(df: pd.DataFrame | None) -> pd.DataFrame | None:
     """Drop rows with NaN/zero/invalid OHLCV."""
     if df is None or df.empty:
@@ -55,4 +67,5 @@ def sanitize_ohlcv_dataframe(df: pd.DataFrame | None) -> pd.DataFrame | None:
         )
     if not rows:
         return None
-    return pd.DataFrame(rows).sort_values("trade_date").reset_index(drop=True)
+    cleaned = pd.DataFrame(rows).sort_values("trade_date").reset_index(drop=True)
+    return coerce_numeric_ohlcv_columns(cleaned)

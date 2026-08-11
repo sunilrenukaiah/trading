@@ -1,12 +1,19 @@
 import pandas as pd
 
 
+def _numeric_series(series: pd.Series) -> pd.Series:
+    """Coerce to float before rolling/ewm — avoids pandas DataError on bad dtypes."""
+    if isinstance(series, pd.DataFrame):
+        series = series.iloc[:, 0]
+    return pd.to_numeric(series, errors="coerce")
+
+
 def sma(series: pd.Series, period: int) -> pd.Series:
-    return series.rolling(window=period, min_periods=period).mean()
+    return _numeric_series(series).rolling(window=period, min_periods=period).mean()
 
 
 def ema(series: pd.Series, period: int) -> pd.Series:
-    return series.ewm(span=period, adjust=False, min_periods=period).mean()
+    return _numeric_series(series).ewm(span=period, adjust=False, min_periods=period).mean()
 
 
 def rsi(series: pd.Series, period: int = 14) -> pd.Series:

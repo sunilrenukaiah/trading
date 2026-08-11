@@ -570,6 +570,65 @@ def test_filter_symbol_data_excludes_non_nifty250() -> None:
 
 
 @pytest.mark.quick
+def test_coerce_numeric_ohlcv_columns_casts_prices() -> None:
+    from app.services.ohlcv_utils import coerce_numeric_ohlcv_columns
+
+    df = pd.DataFrame(
+        {
+            "trade_date": pd.date_range("2026-01-01", periods=3, freq="B"),
+            "open": ["100.0", "101.0", "102.0"],
+            "high": ["101.0", "102.0", "103.0"],
+            "low": ["99.0", "100.0", "101.0"],
+            "close": ["100.5", "101.5", "102.5"],
+            "volume": ["1000", "2000", "3000"],
+        }
+    )
+    coerced = coerce_numeric_ohlcv_columns(df)
+    assert coerced["close"].dtype == "float64"
+    assert coerced["volume"].dtype == "int64"
+    assert float(coerced["close"].iloc[-1]) == pytest.approx(102.5)
+
+
+@pytest.mark.quick
+def test_evaluate_symbol_skips_pattern_that_raises_data_error() -> None:
+    from app.services.recommendation_engine import _evaluate_symbol
+    from app.strategies.base import Signal
+
+    class _ExplodingPattern:
+        id = "cs_harami_cross"
+        name = "Harami Cross"
+
+        def evaluate(self, _df):
+            raise pd.errors.DataError("No numeric types to aggregate")
+
+    dates = pd.date_range("2026-01-01", periods=25, freq="B")
+    closes = [2500.0] * 25
+    df = pd.DataFrame(
+        {
+            "trade_date": dates,
+            "open": closes,
+            "high": [c + 10 for c in closes],
+            "low": [c - 10 for c in closes],
+            "close": closes,
+            "volume": [100000] * 25,
+        }
+    )
+    pattern_map = {"cs_harami_cross": _ExplodingPattern()}
+    rec, _ = _evaluate_symbol(
+        "ASIANPAINT",
+        df,
+        tier_key="large_cap",
+        allowed_pattern_ids={"cs_harami_cross"},
+        pattern_hit={"cs_harami_cross": 60.0},
+        pattern_map=pattern_map,
+        lookback=20,
+        min_hit_rate=55.0,
+        max_target_profit_pct=50.0,
+    )
+    assert rec is None
+
+
+@pytest.mark.quick
 def test_sanitize_ohlcv_dataframe_drops_nan_rows() -> None:
     from app.services.ohlcv_utils import sanitize_ohlcv_dataframe
 

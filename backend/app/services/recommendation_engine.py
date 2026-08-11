@@ -23,7 +23,12 @@ from app.defaults import (
     DEFAULT_VOLUME_LOOKBACK_DAYS,
 )
 from app.services.backtest import BacktestEngine, PatternResult, ProgressCallback, _predicted_close
-from app.services.ohlcv_utils import finite_float, sanitize_ohlcv_dataframe, valid_candle_prices
+from app.services.ohlcv_utils import (
+    coerce_numeric_ohlcv_columns,
+    finite_float,
+    sanitize_ohlcv_dataframe,
+    valid_candle_prices,
+)
 from app.services.trade_tax import compute_net_profit, compute_sell_targets
 from app.strategies.base import Signal
 from app.strategies.registry import get_all_patterns
@@ -459,9 +464,9 @@ def _resistance_level(df: pd.DataFrame, lookback: int = 20) -> float:
 def _atr_pct(df: pd.DataFrame, period: int = 14) -> float:
     if len(df) < period + 1:
         return 2.0
-    highs = df["high"].astype(float)
-    lows = df["low"].astype(float)
-    closes = df["close"].astype(float)
+    highs = pd.to_numeric(df["high"], errors="coerce")
+    lows = pd.to_numeric(df["low"], errors="coerce")
+    closes = pd.to_numeric(df["close"], errors="coerce")
     tr = pd.concat(
         [
             highs - lows,
@@ -484,8 +489,8 @@ def _volume_metrics(
     if "volume" not in df.columns or len(df) < 2:
         return None, 0.0
 
-    volumes = df["volume"].astype(float)
-    latest = float(volumes.iloc[-1])
+    volumes = pd.to_numeric(df["volume"], errors="coerce")
+    latest = float(volumes.iloc[-1]) if pd.notna(volumes.iloc[-1]) else 0.0
     if latest <= 0:
         return None, 0.0
 
@@ -644,7 +649,7 @@ def _evaluate_symbol(
         return None, None
 
     pos = len(df) - 1
-    lookback_df = df.iloc[pos - lookback : pos].copy()
+    lookback_df = coerce_numeric_ohlcv_columns(df.iloc[pos - lookback : pos].copy())
     prev_close = finite_float(df.iloc[pos - 1]["close"])
     latest_close = finite_float(df.iloc[pos]["close"])
     if latest_close is None or prev_close is None:
@@ -672,7 +677,11 @@ def _evaluate_symbol(
                 f"{progress_label} · {pattern.name} ({pi}/{len(pattern_ids)})",
                 None,
             )
-        signal = pattern.evaluate(lookback_df)
+        try:
+            signal = pattern.evaluate(lookback_df)
+        except Exception:
+            # Match backtest behaviour: one bad symbol/pattern must not abort the scan.
+            continue
         if signal != Signal.BULLISH:
             continue
         rate = pattern_hit.get(pid, 0)
@@ -698,13 +707,19 @@ def _evaluate_symbol(
 
     support = _support_level(lookback_df)
     resistance = _resistance_level(lookback_df)
-    atr_pct = _atr_pct(lookback_df)
+    try:
+        atr_pct = _atr_pct(lookback_df)
+    except Exception:
+        return None, through
 
     stop_loss = round(min(support, buy_price * (1 - atr_pct / 100 * 1.5)), 2)
-    raw_target = max(
-        _predicted_close(Signal.BULLISH, latest_close, lookback_df),
-        resistance * res_factor,
-    )
+    try:
+        raw_target = max(
+            _predicted_close(Signal.BULLISH, latest_close, lookback_df),
+            resistance * res_factor,
+        )
+    except Exception:
+        return None, through
     min_raw = round(buy_price * (1 + max(atr_pct * atr_mult, 0.25) / 100), 2)
     raw_target = max(raw_target, min_raw)
     targets = compute_sell_targets(buy_price, raw_target, max_profit_pct=max_target_profit_pct)
@@ -725,8 +740,13 @@ def _evaluate_symbol(
     expected_move_inr = round(actual_sell - buy_price, 2)
     actual_profit_pct = round((actual_sell - buy_price) / buy_price * 100, 2) if buy_price else 0.0
 
-    volume_slice = df.iloc[max(0, pos - volume_lookback) : pos + 1]
-    relative_volume, volume_score = _volume_metrics(volume_slice, lookback=volume_lookback)
+    volume_slice = coerce_numeric_ohlcv_columns(
+        df.iloc[max(0, pos - volume_lookback) : pos + 1].copy()
+    )
+    try:
+        relative_volume, volume_score = _volume_metrics(volume_slice, lookback=volume_lookback)
+    except Exception:
+        return None, through
     if relative_volume is not None and relative_volume < min_relative_volume:
         return None, through
 
