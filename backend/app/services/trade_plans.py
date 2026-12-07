@@ -732,9 +732,28 @@ class TradePlanService:
         await self.session.commit()
         return True
 
+    async def _stamp_order_filled_at(
+        self,
+        order_id: int | None,
+        *,
+        trade_date: date,
+        at_time: time | None = None,
+    ) -> None:
+        """Set fill timestamp to the simulated session (historical backfill)."""
+        if order_id is None:
+            return
+        order = await self.session.get(PaperOrder, order_id)
+        if order is None or order.status != OrderStatus.FILLED:
+            return
+        when = datetime.combine(trade_date, at_time or time(10, 15), IST)
+        order.filled_at = when.astimezone(timezone.utc)
+        await self.session.commit()
+
     async def fill_pending_entries_from_session_bar(
         self,
         recommendation_date: date,
+        *,
+        stamp_session_timestamps: bool = False,
     ) -> int:
         """Backfill: fill LIMIT entry when the session low touches the plan (historical OHLCV)."""
         filled = 0
@@ -755,12 +774,19 @@ class TradePlanService:
             low = Decimal(str(candle.low))
             if low <= plan.entry_limit_price:
                 if await self._fill_entry_at_price(plan, plan.entry_limit_price):
+                    if stamp_session_timestamps:
+                        await self._stamp_order_filled_at(
+                            plan.entry_order_id,
+                            trade_date=recommendation_date,
+                        )
                     filled += 1
         return filled
 
     async def process_eod_for_recommendation_session(
         self,
         recommendation_date: date,
+        *,
+        stamp_session_timestamps: bool = False,
     ) -> dict[str, int]:
         """Historical replay: target/stop/close for one session's bracket plans only."""
         await self._sync_entries_from_orders()
@@ -786,9 +812,15 @@ class TradePlanService:
 
             if low <= plan.stop_loss_price:
                 if await self._exit_plan(plan, plan.stop_loss_price, TradePlanStatus.STOP_HIT):
+                    if stamp_session_timestamps:
+                        await self._stamp_plan_closed_at(plan, recommendation_date)
+                        await self._stamp_exit_trade_at(plan, recommendation_date)
                     stats["stops"] += 1
             elif high >= plan.target_price:
                 if await self._exit_plan(plan, plan.target_price, TradePlanStatus.TARGET_HIT):
+                    if stamp_session_timestamps:
+                        await self._stamp_plan_closed_at(plan, recommendation_date)
+                        await self._stamp_exit_trade_at(plan, recommendation_date)
                     stats["targets"] += 1
 
         remaining = (
@@ -807,6 +839,9 @@ class TradePlanService:
                 continue
             close = Decimal(str(candle.close))
             if await self._exit_plan(plan, close, TradePlanStatus.TIME_EXIT):
+                if stamp_session_timestamps:
+                    await self._stamp_plan_closed_at(plan, recommendation_date)
+                    await self._stamp_exit_trade_at(plan, recommendation_date)
                 stats["square_offs"] += 1
 
         return stats
