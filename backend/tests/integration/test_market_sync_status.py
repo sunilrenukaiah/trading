@@ -26,6 +26,53 @@ def test_record_and_detect_daily_auto_sync_done(tmp_path, monkeypatch: pytest.Mo
 
 
 @pytest.mark.quick
+def test_auto_sync_needed_without_db_before_cutoff(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services import market_sync_status as mss
+
+    monkeypatch.setattr(mss, "STATUS_PATH", tmp_path / "market_sync_status.json")
+    at_345 = datetime(2026, 8, 6, 15, 50, tzinfo=IST)
+    assert mss.daily_auto_sync_needed_without_db(now=at_345) is True
+
+
+@pytest.mark.quick
+def test_auto_sync_needed_without_db_after_cutoff_needs_db(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services import market_sync_status as mss
+
+    monkeypatch.setattr(mss, "STATUS_PATH", tmp_path / "market_sync_status.json")
+    at_6 = datetime(2026, 8, 6, 18, 5, tzinfo=IST)
+    assert mss.daily_auto_sync_needed_without_db(now=at_6) is None
+
+
+@pytest.mark.quick
+def test_scheduled_sync_survives_run_async_timeout(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from ui import scheduled_market_sync as sms
+
+    class _SS(dict):
+        def setdefault(self, k, default=None):
+            if k not in self:
+                self[k] = default if default is not None else {}
+            return self[k]
+
+    import streamlit as st
+
+    monkeypatch.setattr(st, "session_state", _SS())
+    monkeypatch.setattr(sms, "due_scheduled_sync_slot", lambda now=None: "18:00")
+    monkeypatch.setattr("ui.background_jobs.is_any_job_running", lambda: False)
+    monkeypatch.setattr(
+        "app.services.market_sync_status.daily_auto_sync_needed_without_db",
+        lambda **kwargs: None,
+    )
+
+    def _timeout(*args, **kwargs):
+        raise TimeoutError()
+
+    monkeypatch.setattr("ui.async_runner.run_async", _timeout)
+    assert sms.try_start_scheduled_market_sync() is None
+
+
+@pytest.mark.quick
 def test_auto_sync_needed_false_after_recorded_sync(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     from app.services import market_sync_status as mss
 

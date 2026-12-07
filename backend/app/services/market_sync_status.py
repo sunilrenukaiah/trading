@@ -115,20 +115,34 @@ async def latest_ohlcv_trade_date() -> date | None:
     return latest
 
 
+def daily_auto_sync_needed_without_db(*, now: datetime | None = None) -> bool | None:
+    """
+    Decide auto-sync without PostgreSQL.
+
+    Returns True (run sync), False (skip), or None (need ``latest_ohlcv_trade_date`` after 4 PM).
+    """
+    current = _now_ist(now)
+    if daily_auto_sync_already_done(now=current):
+        return False
+    if current.time() < DAILY_AUTO_SYNC_CUTOFF:
+        return True
+    return None
+
+
 async def daily_auto_sync_needed(*, force: bool = False, now: datetime | None = None) -> bool:
     """Whether an automatic market sync should run."""
     if force:
         return True
     current = _now_ist(now)
-    if daily_auto_sync_already_done(now=current):
-        return False
+    without_db = daily_auto_sync_needed_without_db(now=current)
+    if without_db is not None:
+        return without_db
 
     # DB fallback (status file missing after machine migrate): after 4 PM, if
     # candles already cover the required trade date, treat as done.
-    if current.time() >= DAILY_AUTO_SYNC_CUTOFF:
-        target = market_data_sync_end_date(now=current)
-        latest = await latest_ohlcv_trade_date()
-        if latest is not None and latest >= target:
-            record_market_sync_success(latest, now=current)
-            return False
+    target = market_data_sync_end_date(now=current)
+    latest = await latest_ohlcv_trade_date()
+    if latest is not None and latest >= target:
+        record_market_sync_success(latest, now=current)
+        return False
     return True

@@ -79,11 +79,29 @@ def try_start_scheduled_market_sync() -> str | None:
     if slot is None or is_any_job_running():
         return None
 
-    from app.services.market_sync_status import daily_auto_sync_needed
+    from app.services.market_sync_status import (
+        daily_auto_sync_needed,
+        daily_auto_sync_needed_without_db,
+    )
 
-    needed = run_async(lambda: daily_auto_sync_needed(force=False), timeout=30, retries=0)
+    hint = daily_auto_sync_needed_without_db()
+    if hint is False:
+        mark_scheduled_sync_started(slot)
+        return None
+    if hint is None:
+        try:
+            needed = run_async(
+                lambda: daily_auto_sync_needed(force=False),
+                timeout=15,
+                retries=0,
+            )
+        except TimeoutError:
+            # Background loop busy (e.g. long sync) — retry on next 60s tick.
+            return None
+    else:
+        needed = hint
+
     if not needed:
-        # Already have today's post-session data — don't sync again.
         mark_scheduled_sync_started(slot)
         return None
 

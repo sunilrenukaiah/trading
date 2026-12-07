@@ -646,7 +646,22 @@ def start_market_sync_job(*, force: bool = True) -> str | None:
     from ui.async_runner import run_async
 
     if not force:
-        needed = run_async(lambda: daily_auto_sync_needed(force=False), timeout=30, retries=0)
+        from app.services.market_sync_status import daily_auto_sync_needed_without_db
+
+        hint = daily_auto_sync_needed_without_db()
+        if hint is False:
+            return None
+        if hint is None:
+            try:
+                needed = run_async(
+                    lambda: daily_auto_sync_needed(force=False),
+                    timeout=15,
+                    retries=0,
+                )
+            except TimeoutError:
+                return None
+        else:
+            needed = hint
         if not needed:
             return None
 

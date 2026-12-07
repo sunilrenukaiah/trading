@@ -2991,7 +2991,10 @@ def _scheduled_market_sync_tick(db_ready: bool) -> None:
         return
     from ui.scheduled_market_sync import try_start_scheduled_market_sync
 
-    slot = try_start_scheduled_market_sync()
+    try:
+        slot = try_start_scheduled_market_sync()
+    except TimeoutError:
+        return
     if slot:
         # Keep Trading page watching progress without hiding the page body.
         st.session_state["_market_sync_live_poll"] = True
