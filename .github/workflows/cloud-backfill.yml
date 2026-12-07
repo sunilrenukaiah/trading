@@ -1,0 +1,67 @@
+# Historical recommendation + simulation + EOD replay (paper P&L)
+
+name: Cloud Backfill
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Number of trading days to backfill (oldest first)"
+        type: number
+        default: 60
+      poll_interval:
+        description: "Seconds between days"
+        type: number
+        default: 60
+      sync_first:
+        description: "Run market-sync --force before backfill"
+        type: boolean
+        default: false
+      skip_place:
+        description: "Snapshots/simulation only (no paper brackets)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: cloud-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    defaults:
+      run:
+        working-directory: .
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATA_PROVIDER: nse
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Require DATABASE_URL secret
+        if: ${{ env.DATABASE_URL == '' }}
+        run: |
+          echo "::error::Add repository secret DATABASE_URL (Neon asyncpg URL)."
+          exit 1
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run backfill
+        run: |
+          ARGS="--days ${{ inputs.days }} --poll-interval ${{ inputs.poll_interval }}"
+          if [ "${{ inputs.sync_first }}" = "true" ]; then
+            ARGS="$ARGS --sync-first"
+          fi
+          if [ "${{ inputs.skip_place }}" = "true" ]; then
+            ARGS="$ARGS --no-place"
+          fi
+          python scripts/backfill.py $ARGS
