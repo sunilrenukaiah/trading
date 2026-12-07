@@ -34,6 +34,23 @@ Expected: all required checks pass.
 | **Recommendations** | Each trading morning | Recommendations → Run analysis |
 | **EOD review** | After market close | Analysis & EOD tab |
 
+### Historical backfill (recommendations + simulation + EOD replay)
+
+Replays evening picks and paper bracket EOD for past trade dates so **Analysis & EOD** shows daily realized P&amp;L. Requires Python 3.10+ and OHLCV through each date.
+
+```bash
+# One session
+python scripts/backfill.py --date 2025-09-15
+
+# Last 60 trading days (60s pause between days)
+python scripts/backfill.py --days 60 --poll-interval 60
+
+# Refresh Neon/Postgres OHLCV first (polls every 60s until sync exits)
+python scripts/backfill.py --days 60 --sync-first --poll-interval 60
+```
+
+Use `--no-place` for snapshots/simulation only. Default clears existing plans/snapshots per date (`--no-replace` to keep).
+
 ### CLI market sync (cron-friendly)
 
 ```bash
