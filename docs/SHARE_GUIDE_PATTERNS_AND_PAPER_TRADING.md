@@ -352,7 +352,250 @@ Friends need their own fork or read access; they use **their** SSH key on GitHub
 
 ---
 
-## 6. Further reading (in repo)
+## 6. UI tour — all seven sidebar sections
+
+The left **Navigate** radio selects the main page. On every page (when the database is connected), the sidebar also shows:
+
+| Control | What it does |
+|---------|----------------|
+| **Refresh market data** | Starts a background **NIFTY250 OHLCV sync** (NSE → yfinance fallback). Required before backtests, recommendations, and fresh closes. Disabled while another background job runs. |
+| **Background tasks** | Progress for sync, simulation, recommendations, etc. |
+| Auto-sync caption | On trading days, app tries **3:45 PM** and **6:00 PM IST** sync (skips if today already synced after 4 PM). |
+
+**Typical day:** sync → (evening) recommendations → (next session) place brackets + **live polling** → (after close) EOD + trend.
+
+---
+
+### 6.1 Trading (`NIFTY Paper Trading`)
+
+**Purpose:** Paper portfolio, manual orders, open positions, orders/trades for today, NIFTY250 snapshot, optional market-data stats.
+
+#### Main area
+
+| Element | Action |
+|---------|--------|
+| **Portfolio summary** table | Daily budget, invested, cash, equity (market), unrealized P&L, gross realized P&L. |
+| **Trading data** radio | Switches sub-views: **Positions · Orders · Trades · NIFTY250** (only the active tab loads heavy data). |
+| **Trading page footer** radio | **Summary only** vs **Market data & simulation** (extra stats table). |
+
+#### Sidebar (this page only)
+
+| Control | Action |
+|---------|--------|
+| **Symbol** selectbox | Choose stock for chart / manual order. |
+| **Days** slider (7–90) | History length for chart dialog. |
+| **Show chart** | Opens daily OHLC dialog for selected symbol. |
+| **Place order** — Side | BUY or SELL. |
+| **Place order** — Type | MARKET or LIMIT. |
+| **Quantity** | Integer shares. |
+| **Limit price** | Shown only for LIMIT. |
+| Warning (SELL) | If symbol has an active **Rec** bracket, sidebar SELL is blocked — exits are automatic. |
+| **Submit order** | Places manual paper order (budget-checked on BUY). |
+
+#### Positions sub-tab
+
+| Control | Action |
+|---------|--------|
+| **Live polling (10s)** toggle | During 9:15–16:30 IST, polls NSE, runs bracket entry/target/stop and **3:25 PM** square-off. |
+| **Fetch live prices** | One-shot quote refresh + bracket processing (redundant if polling on in session). |
+| **Reconcile brackets** | Catch-up using NSE session high/low after downtime. |
+| Column header buttons | Sort by symbol, qty, cost, open, high, current, P&L, target, stop, etc. |
+| **Chart** (per row) | Intraday/position chart dialog. |
+| **Sell** (Manual only) | MARKET sell full quantity at live price. |
+| **Bracket** (Rec only) | Disabled — bracket manages exit. |
+
+Color legend: **blue symbol** = recommendation bracket; **black** = manual; green/red pricing vs target/stop.
+
+#### Orders sub-tab
+
+- Today’s orders only (IST session).
+- Auto **cleanup** banner if duplicate/stuck bracket orders were fixed.
+- Columns: symbol, side, type, qty, status, current price (\* = live), target buy/sell from plan.
+- **Cancel** on **PENDING** orders.
+
+#### Trades sub-tab
+
+- Table of today’s executed trades (symbol, side, qty, price, realized P&L, time).
+
+#### NIFTY250 sub-tab
+
+- All constituents: last close, day change %, profitable day, whether in **today’s recommendation** list (blue/orange highlights).
+
+#### Market data & simulation (footer)
+
+| Stat / message | Meaning |
+|----------------|---------|
+| Stocks with OHLCV | Count in DB. |
+| OHLCV date range | Earliest–latest candle dates. |
+| Last simulation | From Pattern backtest cache. |
+| Top 3 patterns | From latest recommendation snapshot or backtest cache. |
+| Sync progress / success / error | From last **Refresh market data**. |
+| Stale recommendation warning | Prompts re-run on Recommendations tab if session date moved. |
+
+---
+
+### 6.2 Paper trading trend (`Paper Trading Trend`)
+
+**Purpose:** Proof-of-performance over a rolling retention window (default ~30 days) — not for placing trades.
+
+| Section / control | Action |
+|-------------------|--------|
+| **After-tax P&L & total value** | Sharekhan vs Zerodha realized after tax; total portfolio value at cost and incl. unrealized. |
+| Expander **Tax & charge breakdown** | STT, stamp, brokerage, DP, exchange/GST, STCG — side by side. |
+| **Refresh trend** | Reloads report from DB. |
+| **Performance summary** metrics | Window return %, realized P&L, portfolio value, win rate, profitable days, closed trade count, best/worst day. |
+| Charts | Cumulative P&L, daily P&L bars, daily win rate line. |
+| **Daily results** table | Per-day closed trades, wins/losses, P&L, cumulative P&L, win rate, target/stop hit counts. |
+| **Performance by pattern** | P&L and win rate grouped by pattern name (when trades exist). |
+| **Trades by day** expanders | Drill-down list of each closed trade. |
+
+Empty charts mean **no closed trades** in the window yet — place and close brackets or manual trades first.
+
+---
+
+### 6.3 Pattern backtest (`Pattern Backtesting`)
+
+**Purpose:** Score all registered patterns on stored OHLCV.
+
+| Control | Action |
+|---------|--------|
+| **Simulation universe** | Usually **NIFTY250** (stock count shown). |
+| Section radio | **Today's validation** vs **30-day simulation**. |
+
+#### Today's validation
+
+| Control | Action |
+|---------|--------|
+| **Validate today's predictions** | Background job: patterns on lookback through yesterday, score vs today’s close. |
+| Results | Pattern scorecard, bullish matrix (predicted vs actual), optional bearish expander. |
+
+#### 30-day simulation
+
+| Control | Action |
+|---------|--------|
+| **Hard refresh** | Re-run full eval in background (auto-backfills missing history). |
+| **Cancel simulation** | While job running. |
+| Cached caption | Today’s saved run unless hard refresh. |
+| Expander **Patterns that will be tested** | Full pattern name list (when no cache). |
+| Expander **Latest day from 30-day sim** | Same validation view for last sim day. |
+| Rankings table + bar chart | Hit rate, avg correct/day, totals. |
+| **Pattern detail** selectbox | Per-stock hit rates + predicted vs actual rows. |
+
+One simulation per day is cached until **Hard refresh**.
+
+---
+
+### 6.4 Recommendations (`Recommendation Engine`)
+
+**Purpose:** Build **tomorrow’s** trade plan from ranked patterns and budget.
+
+| Control | Action |
+|---------|--------|
+| **Daily trading budget** | Total INR for allocation / bracket sizing. |
+| **Model target max (%)** | Cap on model sell target above buy (from universe config default). |
+| Evening caption / info | Analysis allowed after **6:00 PM IST** on trading days. |
+| **Run recommendation analysis** | Background: rank patterns → scan tiers/buckets → allocate → **save DB snapshot**. |
+
+After a run, **Recommendation section** radio:
+
+#### Stock picks
+
+| Control | Action |
+|---------|--------|
+| Top patterns table | 15d hit rate for top 3 patterns. |
+| **Recommendation group** radio | Large / Mid / Small cap or price buckets (Below ₹100, etc.). |
+| Pick table + **Chart** | Per-stock pattern chart (pattern zone, targets, stops). |
+| Expander **Full details** | Wide table with tax columns. |
+
+#### Budget & orders
+
+| Control | Action |
+|---------|--------|
+| Allocation metrics | Budget, invested, net profit, expected profit\*, max loss. |
+| Error banner | Blocks placement if expected profit negative after charges. |
+| **Place order for all** | Bracket LIMIT buys for all pending valid lines. |
+| Per-line **Place trade** | Single-symbol bracket plan. |
+| Disabled states | Order placed · Invalid bracket · Unprofitable. |
+| Expander **Full allocation breakdown** | Charges, STCG, per-line detail. |
+
+#### Budget simulation
+
+| Control | Action |
+|---------|--------|
+| Presets ₹25K–₹200K | Quick simulation budget. |
+| **Simulation budget** input | What-if only — does not place orders. |
+| Tables | Shares/investment at that budget; expanders for full breakdown and multi-budget share compare. |
+
+---
+
+### 6.5 Mid day recommendation analysis
+
+**Purpose:** Intraday refresh ( **11:45 AM–4:30 PM IST** ) vs morning snapshot; optional recalibration orders.
+
+| Control | Action |
+|---------|--------|
+| Budget metrics | Morning budget, invested, today’s realized P&L, **available for mid-day** (profits not reinvested). |
+| **Model target max (%)** | Same role as morning tab. |
+| **Run mid-day analysis** | Updates session OHLC, reruns engine, saves **separate** JSON cache (does not overwrite morning DB snapshot). |
+| Section radio | **Analysis** vs **Place orders**. |
+
+**Analysis:** comparison table (morning vs mid-day picks), mid-day allocation metrics.
+
+**Place orders:** same placement/calibration semantics as Recommendations (pending entry → new limit; open → new target/stop) using mid-day lines.
+
+Requires morning analysis on **Recommendations** first.
+
+---
+
+### 6.6 Analysis & EOD (`Analysis & EOD Report`)
+
+**Purpose:** Post-close review of **recommendation bracket** batches.
+
+| Control | Action |
+|---------|--------|
+| **Trade date** selectbox | Recommendation batch date. |
+| **Refresh EOD analysis** | Recompute report for that date. |
+| Summary metrics | Orders, entries, stop/target touches, exit types, missed targets, day P&L. |
+| **Trade breakdown** table | Per-symbol status, entry, targets, exit, P&L. |
+| **Executed trades that missed target** | Subset that did not reach target. |
+| **Alternative patterns** | Other patterns that would have done better same day. |
+| **Trades taken — peak vs exit** | Intraday high vs actual exit (after ~3:45 PM sync). |
+| **NIFTY250 — profitable closes not recommended** | Movers you did not pick. |
+| **Reasoning engine** expanders | Rule-based insights + **Suggested actions for tomorrow**. |
+
+Many post-session blocks need **today’s OHLCV** from **Refresh market data**.
+
+---
+
+### 6.7 Pattern definitions (`Pattern Definitions`)
+
+**Purpose:** Educational reference — not trading actions.
+
+| Control | Action |
+|---------|--------|
+| **Category** filter | All or one category (Technical, Candlestick, etc.). |
+| **Search patterns** | Filter by name, id, or formula text. |
+| **Patterns shown** metric | Count after filters. |
+| **Select pattern** | Pick one definition. |
+| Detail view | Signal bias, pattern ID, lookback, **Formula**, **How it calculates**, synthetic **Example** chart. |
+| Expander **All patterns in this view** | Summary table of filtered set. |
+
+---
+
+### 6.8 Suggested workflow for a new user
+
+```text
+1. Trading → Refresh market data (wait for success)
+2. Pattern backtest → Hard refresh (optional, once) + Today's validation
+3. After 6 PM IST → Recommendations → Run analysis
+4. Recommendations → Budget & orders → Place trade(s)
+5. Next session 9:15–16:30 → Trading → Positions → Live polling ON
+6. After close → Analysis & EOD → Refresh; Paper trading trend → Refresh trend
+```
+
+---
+
+## 7. Further reading (in repo)
 
 | Doc | Topic |
 |-----|--------|
@@ -363,4 +606,4 @@ Friends need their own fork or read access; they use **their** SSH key on GitHub
 
 ---
 
-*Generated for sharing — pattern list reflects `backend/app/strategies/patterns/` at doc commit time.*
+*Generated for sharing — pattern list and UI sections reflect the Streamlit app in `backend/ui/dashboard.py` at doc commit time.*
