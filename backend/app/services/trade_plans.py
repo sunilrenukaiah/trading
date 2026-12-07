@@ -732,6 +732,85 @@ class TradePlanService:
         await self.session.commit()
         return True
 
+    async def fill_pending_entries_from_session_bar(
+        self,
+        recommendation_date: date,
+    ) -> int:
+        """Backfill: fill LIMIT entry when the session low touches the plan (historical OHLCV)."""
+        filled = 0
+        pending = (
+            await self.session.scalars(
+                select(PaperTradePlan)
+                .where(
+                    PaperTradePlan.recommendation_date == recommendation_date,
+                    PaperTradePlan.status == TradePlanStatus.PENDING_ENTRY,
+                )
+                .options(selectinload(PaperTradePlan.instrument))
+            )
+        ).all()
+        for plan in pending:
+            candle = await self._candle_for_date(plan.instrument_id, recommendation_date)
+            if candle is None:
+                continue
+            low = Decimal(str(candle.low))
+            if low <= plan.entry_limit_price:
+                if await self._fill_entry_at_price(plan, plan.entry_limit_price):
+                    filled += 1
+        return filled
+
+    async def process_eod_for_recommendation_session(
+        self,
+        recommendation_date: date,
+    ) -> dict[str, int]:
+        """Historical replay: target/stop/close for one session's bracket plans only."""
+        await self._sync_entries_from_orders()
+        stats = {"entries_opened": 0, "targets": 0, "stops": 0, "square_offs": 0}
+        open_plans = (
+            await self.session.scalars(
+                select(PaperTradePlan).where(
+                    PaperTradePlan.recommendation_date == recommendation_date,
+                    PaperTradePlan.status == TradePlanStatus.OPEN,
+                )
+            )
+        ).all()
+
+        for plan in open_plans:
+            if not await self._plan_applies_to_eod_bar(plan, recommendation_date):
+                continue
+            candle = await self._candle_for_date(plan.instrument_id, recommendation_date)
+            if candle is None:
+                continue
+
+            low = Decimal(str(candle.low))
+            high = Decimal(str(candle.high))
+
+            if low <= plan.stop_loss_price:
+                if await self._exit_plan(plan, plan.stop_loss_price, TradePlanStatus.STOP_HIT):
+                    stats["stops"] += 1
+            elif high >= plan.target_price:
+                if await self._exit_plan(plan, plan.target_price, TradePlanStatus.TARGET_HIT):
+                    stats["targets"] += 1
+
+        remaining = (
+            await self.session.scalars(
+                select(PaperTradePlan).where(
+                    PaperTradePlan.recommendation_date == recommendation_date,
+                    PaperTradePlan.status == TradePlanStatus.OPEN,
+                )
+            )
+        ).all()
+        for plan in remaining:
+            if not await self._plan_applies_to_eod_bar(plan, recommendation_date):
+                continue
+            candle = await self._candle_for_date(plan.instrument_id, recommendation_date)
+            if candle is None:
+                continue
+            close = Decimal(str(candle.close))
+            if await self._exit_plan(plan, close, TradePlanStatus.TIME_EXIT):
+                stats["square_offs"] += 1
+
+        return stats
+
     async def process_eod(self, trade_date: date) -> dict[str, int]:
         """Match entries and check target/stop against the EOD bar."""
         await self.paper.match_pending_limit_orders()

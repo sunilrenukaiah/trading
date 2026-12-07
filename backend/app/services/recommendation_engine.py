@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -943,6 +943,7 @@ def build_recommendations(
     progress_callback: ProgressCallback | None = None,
     all_pattern_rankings: list[PatternRanking] | None = None,
     bucket_symbol_data: dict[str, pd.DataFrame] | None = None,
+    as_of: datetime | None = None,
 ) -> tuple[
     list[StockRecommendation],
     dict[str, list[StockRecommendation]],
@@ -1042,7 +1043,7 @@ def build_recommendations(
     if data_through:
         from app.services.market_calendar import recommendation_prediction_date
 
-        prediction_date = recommendation_prediction_date(data_through)
+        prediction_date = recommendation_prediction_date(data_through, now=as_of)
 
     return recs, price_bucket_recs, data_through, prediction_date
 
@@ -1054,6 +1055,7 @@ def run_recommendation_engine(
     bucket_symbol_data: dict[str, pd.DataFrame] | None = None,
     max_target_profit_pct: float | None = None,
     progress_callback: ProgressCallback | None = None,
+    as_of: datetime | None = None,
 ) -> RecommendationReport:
     allowed = market_universe_symbol_set()
     symbol_data_by_tier = filter_tier_symbol_data_to_market_universe(
@@ -1120,6 +1122,7 @@ def run_recommendation_engine(
         progress_callback=_progress_phase(progress_callback, 82, 96),
         all_pattern_rankings=all_rankings,
         bucket_symbol_data=bucket_symbol_data,
+        as_of=as_of,
     )
 
     tier_data_counts = {tier: len(symbol_data_by_tier.get(tier, {})) for tier in CAP_TIERS}
@@ -1209,9 +1212,10 @@ def run_recommendation_engine(
 
     tier_counts = tier_rec_counts
 
+    generated = as_of.date() if as_of is not None else date.today()
     return RecommendationReport(
-        generated_at=date.today(),
-        prediction_date=prediction_date or date.today(),
+        generated_at=generated,
+        prediction_date=prediction_date or generated,
         data_through_date=data_through or date.today(),
         lookback_days=lookback,
         eval_days=eval_days,
