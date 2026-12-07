@@ -4,6 +4,8 @@ The **Recommendations** page builds a **daily trade plan**: ranked patterns, sto
 
 **App:** Sidebar → **Recommendations** (*Recommendation Engine*).
 
+**Animation:** [HTML walkthrough](animations/02-run-recommendations.html) · optional [MP4](videos/02-run-recommendations.mp4)
+
 ---
 
 ## Prerequisites

@@ -10,6 +10,13 @@ Step-by-step guides for the Streamlit app ([testnse.streamlit.app](https://testn
 | [04 — Profit and loss](04-profit-and-loss.md) | Where to read P&L, colors, after-tax, trend window |
 | [05 — How recommendations work](05-how-recommendations-work.md) | Patterns, filters, ranking, allocation (conceptual) |
 
+### Animated walkthroughs & video
+
+| Format | Location |
+|--------|-----------|
+| **HTML** (autoplay, Streamlit-style UI) | [animations/](animations/README.md) — open `01-paper-trading.html` … `05-how-recommendations-work.html` in a browser |
+| **MP4** (optional export) | `python scripts/export_journey_videos.py` → [videos/](videos/) (Pillow + ffmpeg) |
+
 **Companion docs**
 
 - [Share guide — patterns & overview](../SHARE_GUIDE_PATTERNS_AND_PAPER_TRADING.md)

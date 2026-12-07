@@ -1,0 +1,74 @@
+{
+  "journeys": [
+    {
+      "id": "01-paper-trading",
+      "title": "How to do paper trading",
+      "nav": ["Trading", "Recommendations", "Recommendations", "Trading", "Trading", "Trading", "Analysis & EOD"],
+      "steps": [
+        ["Connect data first", "Refresh market data — wait for background success."],
+        ["Evening plan", "Recommendations → Run recommendation analysis after 6 PM IST."],
+        ["Place brackets", "Budget & orders → Place order for all."],
+        ["Live session", "Trading → Positions → Live polling ON."],
+        ["Auto exits", "Target, stop, or 3:25 PM square-off for Rec."],
+        ["Manual optional", "Sidebar Place order; Sell on Manual rows."],
+        ["Review P&L", "EOD sync → Analysis & EOD → Paper trading trend."]
+      ]
+    },
+    {
+      "id": "02-run-recommendations",
+      "title": "How to run recommendations",
+      "nav": ["Trading", "Pattern backtest", "Recommendations", "Recommendations", "Recommendations", "Recommendations", "Mid day recommendation analysis"],
+      "steps": [
+        ["Sync OHLCV", "Refresh market data first."],
+        ["Optional backtest", "30-day simulation Hard refresh."],
+        ["Set budget", "Daily trading budget on Recommendations."],
+        ["Run analysis", "Run recommendation analysis (evening)."],
+        ["Stock picks", "Review tiers and charts."],
+        ["Budget check", "Budget & orders — no error banner."],
+        ["Mid-day note", "Separate from evening DB snapshot."]
+      ]
+    },
+    {
+      "id": "03-place-order",
+      "title": "How to place order",
+      "nav": ["Recommendations", "Recommendations", "Trading", "Trading", "Trading", "Mid day recommendation analysis", "Trading"],
+      "steps": [
+        ["Place trade", "Single-symbol bracket from Budget & orders."],
+        ["Place all", "Place order for all valid lines."],
+        ["Orders tab", "Verify PENDING LIMIT buys."],
+        ["Manual order", "Sidebar Submit order — no SELL on Rec."],
+        ["Cancel", "Cancel PENDING only."],
+        ["Mid-day", "Place orders section calibrations."],
+        ["Polling", "Live polling fills and exits."]
+      ]
+    },
+    {
+      "id": "04-profit-and-loss",
+      "title": "How to read profit / loss",
+      "nav": ["Trading", "Trading", "Trading", "Paper trading trend", "Paper trading trend", "Analysis & EOD", "Recommendations"],
+      "steps": [
+        ["Portfolio summary", "Budget, unrealized, gross realized."],
+        ["Positions", "Unrealized P&L vs avg cost."],
+        ["Trades today", "Realized on SELL rows."],
+        ["After-tax", "Paper trading trend — Sharekhan vs Zerodha."],
+        ["Daily results", "Win rate and cumulative P&L."],
+        ["EOD batch", "Per-date trade breakdown."],
+        ["Expected vs actual", "Pre-trade expected profit on Rec tab."]
+      ]
+    },
+    {
+      "id": "05-how-recommendations-work",
+      "title": "How recommendation works",
+      "nav": ["Recommendations", "Pattern backtest", "Recommendations", "Recommendations", "Recommendations", "Recommendations", "Trading"],
+      "steps": [
+        ["Pipeline", "OHLCV → rank → scan → allocate → snapshot."],
+        ["Ranking", "15-day pattern hit rates."],
+        ["Tiers & buckets", "Up to 3 picks per section."],
+        ["Filters", "Bullish, volume, move, bracket."],
+        ["Prices", "Entry, target, stop, tax gate."],
+        ["Allocation", "Budget-weighted integer shares."],
+        ["Outcome", "Place bracket → polling → P&L."]
+      ]
+    }
+  ]
+}

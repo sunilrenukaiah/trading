@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Profit and loss walkthrough</title>
+  <link rel="stylesheet" href="shared.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>Navigate</h2>
+      <div id="nav-list"></div>
+    </aside>
+    <main class="main">
+      <h1 class="journey-title" id="journey-title"></h1>
+      <span class="step-badge" id="step-badge"></span>
+      <h2 class="step-heading" id="step-heading"></h2>
+      <p class="step-body" id="step-body"></p>
+      <div class="mock-panel" id="mock-panel"></div>
+      <div class="controls">
+        <button type="button" id="btn-prev">Previous</button>
+        <button type="button" id="btn-play" class="primary">Pause</button>
+        <button type="button" id="btn-next">Next</button>
+        <div class="progress"><span id="progress-bar"></span></div>
+      </div>
+    </main>
+  </div>
+  <script>
+    window.JOURNEY = {
+      id: "04-profit-and-loss",
+      title: "How to read profit / loss",
+      steps: [
+        {
+          nav: "Trading",
+          title: "Portfolio summary (gross)",
+          body: "Top of Trading: budget, invested, cash, equity, unrealized P&L, gross realized P&L. After-tax broker comparison is on Paper trading trend.",
+          mock: { html: '<table class="table-mock"><tr><th>Metric</th></tr><tr><td>Unrealized P&amp;L</td></tr><tr><td>Gross realized P&amp;L</td></tr></table>' }
+        },
+        {
+          nav: "Trading",
+          title: "Live unrealized P&L",
+          body: "Positions tab: green/red Unrealized P&L vs avg cost. Current price green/red means nearer target vs stop — not the same as profit.",
+          mock: { html: '<table class="table-mock"><tr><th>Current</th><th>Unrealized P&amp;L</th></tr><tr><td style="color:var(--ok)">●</td><td style="color:var(--ok)">+₹…</td></tr></table>' }
+        },
+        {
+          nav: "Trading",
+          title: "Today’s realized",
+          body: "Trades tab lists today’s fills (IST) with realized P&L on SELL rows.",
+          mock: { html: '<div class="row"><span class="chip on">Trades</span></div><table class="table-mock"><tr><th>Realized P&amp;L</th></tr><tr><td>…</td></tr></table>' }
+        },
+        {
+          nav: "Paper trading trend",
+          title: "After-tax & total value",
+          body: "Sharekhan vs Zerodha realized after tax; total portfolio at cost and with unrealized. Expand Tax & charge breakdown for STT, STCG, DP, etc.",
+          mock: { html: '<span class="btn-mock pulse">Refresh trend</span><p class="step-body" style="margin:0.5rem 0 0">Performance summary · cumulative chart</p>' }
+        },
+        {
+          nav: "Paper trading trend",
+          title: "Daily results & patterns",
+          body: "Daily results table: wins/losses per day, cumulative P&L, target/stop hits. Performance by pattern when closed trades exist.",
+          mock: { html: '<p class="step-body" style="margin:0">Empty window → no closed trades yet. Complete bracket or manual exits first.</p>' }
+        },
+        {
+          nav: "Analysis & EOD",
+          title: "Batch-day P&L",
+          body: "Pick trade date → Refresh EOD analysis. Trade breakdown shows per-symbol exit reason and day P&L for that recommendation batch.",
+          mock: { html: '<span class="btn-mock pulse">Refresh EOD analysis</span>' }
+        },
+        {
+          nav: "Recommendations",
+          title: "Expected vs actual",
+          body: "Before placing: Budget & orders shows expected profit and max loss. After session, compare to Trades and Paper trading trend for actuals.",
+          mock: { html: '<p class="step-body" style="margin:0">Expected profit* · Net after tax (pre-trade)</p>' }
+        }
+      ]
+    };
+  </script>
+  <script src="player.js"></script>
+</body>
+</html>

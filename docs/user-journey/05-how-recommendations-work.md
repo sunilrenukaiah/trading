@@ -2,6 +2,8 @@
 
 This guide explains **what happens when you click Run recommendation analysis** — without requiring code changes. For UI steps see [02 — Run recommendations](02-run-recommendations.md); for placement see [03 — Place order](03-place-order.md).
 
+**Animation:** [HTML walkthrough](animations/05-how-recommendations-work.html) · optional [MP4](videos/05-how-recommendations-work.mp4)
+
 ---
 
 ## Purpose

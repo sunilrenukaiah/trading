@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Paper trading walkthrough</title>
+  <link rel="stylesheet" href="shared.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>Navigate</h2>
+      <div id="nav-list"></div>
+      <div class="sidebar-extra">Refresh market data · Background tasks · Auto-sync 3:45 &amp; 6:00 PM IST</div>
+    </aside>
+    <main class="main">
+      <h1 class="journey-title" id="journey-title"></h1>
+      <span class="step-badge" id="step-badge"></span>
+      <h2 class="step-heading" id="step-heading"></h2>
+      <p class="step-body" id="step-body"></p>
+      <div class="mock-panel" id="mock-panel" aria-live="polite"></div>
+      <div class="controls">
+        <button type="button" id="btn-prev">Previous</button>
+        <button type="button" id="btn-play" class="primary">Pause</button>
+        <button type="button" id="btn-next">Next</button>
+        <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+      </div>
+      <p class="record-hint">Open fullscreen and use macOS Screenshot → Record, or run <code>python scripts/export_journey_videos.py</code> to build MP4s in <code>docs/user-journey/videos/</code>.</p>
+    </main>
+  </div>
+  <script>
+    window.JOURNEY = {
+      id: "01-paper-trading",
+      title: "How to do paper trading",
+      steps: [
+        {
+          nav: "Trading",
+          title: "Connect data first",
+          body: "On any page, click Refresh market data in the sidebar. Wait until background tasks show success so NIFTY250 OHLCV is current.",
+          mock: { html: '<span class="btn-mock pulse">Refresh market data</span><p class="step-body" style="margin:0.75rem 0 0">NSE first → yfinance fallback on Cloud.</p>' }
+        },
+        {
+          nav: "Recommendations",
+          title: "Evening: build tomorrow’s plan",
+          body: "After 6:00 PM IST, set Daily trading budget and Run recommendation analysis. Review Stock picks, then Budget & orders.",
+          mock: { html: '<div class="row"><span class="chip on">Stock picks</span><span class="chip">Budget &amp; orders</span></div><span class="btn-mock pulse">Run recommendation analysis</span>' }
+        },
+        {
+          nav: "Recommendations",
+          title: "Place bracket orders",
+          body: "In Budget & orders, fix any error banner, then Place trade per symbol or Place order for all. This creates pending LIMIT BUY plans for the next session.",
+          mock: { html: '<span class="btn-mock pulse">Place order for all</span><table class="table-mock"><tr><th>Symbol</th><th>Status</th></tr><tr><td>…</td><td>Ready → Order placed</td></tr></table>' }
+        },
+        {
+          nav: "Trading",
+          title: "Session: open Positions",
+          body: "Next trading day, go to Trading → Trading data → Positions. Turn Live polling (10s) ON between 9:15 AM and 4:30 PM IST.",
+          mock: { html: '<div class="row"><span class="chip on">Positions</span><span class="chip">Orders</span><span class="chip">Trades</span></div><p class="step-body" style="margin:0"><strong style="color:var(--ok)">Live polling (10s)</strong> — ON</p>' }
+        },
+        {
+          nav: "Trading",
+          title: "Brackets run automatically",
+          body: "Polling fills limit entries, exits at target or stop, and squares off open brackets at 3:25 PM IST. Rec rows cannot be sold manually from the sidebar.",
+          mock: { html: '<table class="table-mock"><tr><th>Source</th><th>Unrealized P&amp;L</th></tr><tr><td style="color:var(--blue)">Rec</td><td style="color:var(--ok)">+ …</td></tr></table>' }
+        },
+        {
+          nav: "Trading",
+          title: "Manual trading (optional)",
+          body: "Use sidebar Place order for MARKET or LIMIT buys/sells. Manual positions show an orange badge; use Sell on the Positions row to exit.",
+          mock: { html: '<p class="step-body" style="margin:0">Symbol · BUY · MARKET · Qty → <span class="btn-mock pulse">Submit order</span></p>' }
+        },
+        {
+          nav: "Analysis & EOD",
+          title: "After the close",
+          body: "Refresh market data again, optionally open Analysis & EOD for that batch, then Paper trading trend → Refresh trend for win rate and cumulative P&amp;L.",
+          mock: { html: '<span class="btn-mock pulse">Refresh EOD analysis</span> <span class="btn-mock" style="margin-left:0.5rem">Refresh trend</span>' }
+        }
+      ]
+    };
+  </script>
+  <script src="player.js"></script>
+</body>
+</html>

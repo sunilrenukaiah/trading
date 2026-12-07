@@ -4,6 +4,8 @@ Paper trading is **simulated** NSE delivery-style trading: virtual cash, no real
 
 **App:** [testnse.streamlit.app](https://testnse.streamlit.app/) → sidebar **Trading** (labeled *NIFTY Paper Trading* in code).
 
+**Animation:** [HTML walkthrough](animations/01-paper-trading.html) · optional [MP4](videos/01-paper-trading.mp4) after `python scripts/export_journey_videos.py`
+
 ---
 
 ## Before you trade

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Place order walkthrough</title>
+  <link rel="stylesheet" href="shared.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>Navigate</h2>
+      <div id="nav-list"></div>
+    </aside>
+    <main class="main">
+      <h1 class="journey-title" id="journey-title"></h1>
+      <span class="step-badge" id="step-badge"></span>
+      <h2 class="step-heading" id="step-heading"></h2>
+      <p class="step-body" id="step-body"></p>
+      <div class="mock-panel" id="mock-panel"></div>
+      <div class="controls">
+        <button type="button" id="btn-prev">Previous</button>
+        <button type="button" id="btn-play" class="primary">Pause</button>
+        <button type="button" id="btn-next">Next</button>
+        <div class="progress"><span id="progress-bar"></span></div>
+      </div>
+    </main>
+  </div>
+  <script>
+    window.JOURNEY = {
+      id: "03-place-order",
+      title: "How to place order",
+      steps: [
+        {
+          nav: "Recommendations",
+          title: "Bracket: single symbol",
+          body: "Recommendations → Budget & orders → Place trade on one row. Creates a trade plan + pending LIMIT BUY at the entry limit.",
+          mock: { html: '<span class="btn-mock pulse">Place trade</span><table class="table-mock"><tr><th>Line</th><th>Action</th></tr><tr><td>Symbol A</td><td>Place trade</td></tr></table>' }
+        },
+        {
+          nav: "Recommendations",
+          title: "Bracket: batch",
+          body: "Place order for all submits every valid line at once. Rows already placed show disabled Order placed.",
+          mock: { html: '<span class="btn-mock pulse">Place order for all</span>' }
+        },
+        {
+          nav: "Trading",
+          title: "Verify pending orders",
+          body: "Trading → Orders shows today’s IST session orders. LIMIT buys stay PENDING until price crosses or you Cancel.",
+          mock: { html: '<div class="row"><span class="chip">Positions</span><span class="chip on">Orders</span></div><table class="table-mock"><tr><th>Status</th></tr><tr><td>PENDING</td></tr></table>' }
+        },
+        {
+          nav: "Trading",
+          title: "Manual sidebar order",
+          body: "Symbol, Side (BUY/SELL), Type MARKET/LIMIT, Quantity, Submit order. SELL is blocked when a Rec bracket is active on that symbol.",
+          mock: { html: '<p class="step-body" style="margin:0">Sidebar → <span class="btn-mock pulse">Submit order</span></p>' }
+        },
+        {
+          nav: "Trading",
+          title: "Cancel if needed",
+          body: "Only PENDING orders can be cancelled from the Orders tab. After entry fills, the bracket manages exits.",
+          mock: { html: '<span class="btn-mock pulse">Cancel</span> <span class="step-body" style="display:inline;margin:0">on PENDING row</span>' }
+        },
+        {
+          nav: "Mid day recommendation analysis",
+          title: "Mid-day placement",
+          body: "Place orders section: new brackets, or calibrate pending limits / open target-stop. Budget uses available for mid-day (profits not reinvested).",
+          mock: { html: '<div class="row"><span class="chip">Analysis</span><span class="chip on">Place orders</span></div><span class="btn-mock pulse">Place order</span>' }
+        },
+        {
+          nav: "Trading",
+          title: "Fills during session",
+          body: "Enable Live polling on Positions so LIMIT entries and target/stop exits process from NSE quotes (not from Refresh market data alone).",
+          mock: { html: '<p class="step-body" style="margin:0;color:var(--ok)">Live polling (10s) — ON</p>' }
+        }
+      ]
+    };
+  </script>
+  <script src="player.js"></script>
+</body>
+</html>

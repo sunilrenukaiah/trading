@@ -4,6 +4,8 @@ P&L in this app splits into **unrealized** (open positions), **realized** (close
 
 **App:** [testnse.streamlit.app](https://testnse.streamlit.app/)
 
+**Animation:** [HTML walkthrough](animations/04-profit-and-loss.html) · optional [MP4](videos/04-profit-and-loss.mp4)
+
 ---
 
 ## Quick map: where to look

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How recommendations work</title>
+  <link rel="stylesheet" href="shared.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>Navigate</h2>
+      <div id="nav-list"></div>
+    </aside>
+    <main class="main">
+      <h1 class="journey-title" id="journey-title"></h1>
+      <span class="step-badge" id="step-badge"></span>
+      <h2 class="step-heading" id="step-heading"></h2>
+      <p class="step-body" id="step-body"></p>
+      <div class="mock-panel" id="mock-panel"></div>
+      <div class="controls">
+        <button type="button" id="btn-prev">Previous</button>
+        <button type="button" id="btn-play" class="primary">Pause</button>
+        <button type="button" id="btn-next">Next</button>
+        <div class="progress"><span id="progress-bar"></span></div>
+      </div>
+    </main>
+  </div>
+  <script>
+    window.JOURNEY = {
+      id: "05-how-recommendations-work",
+      title: "How recommendation works",
+      steps: [
+        {
+          nav: "Recommendations",
+          title: "Pipeline overview",
+          body: "Evening analysis ranks patterns, scans NIFTY250 for bullish signals, filters by volume and move, allocates your budget, saves a snapshot.",
+          mock: { html: '<div class="flow" id="flow-pipeline"><span class="node lit">OHLCV</span><span class="arrow">→</span><span class="node">Rank patterns</span><span class="arrow">→</span><span class="node">Scan tiers</span><span class="arrow">→</span><span class="node">Allocate</span><span class="arrow">→</span><span class="node">Snapshot</span></div>' }
+        },
+        {
+          nav: "Pattern backtest",
+          title: "Pattern ranking (15 days)",
+          body: "Recent hit rates from backtest scores pick leading patterns. Config can boost NR4, Swing Structure, or exclude weak IDs.",
+          mock: { html: '<div class="flow"><span class="node lit">Top patterns</span><span class="arrow">→</span><span class="node">Expanded pool</span></div>' }
+        },
+        {
+          nav: "Recommendations",
+          title: "Two-dimensional scan",
+          body: "Large / Mid / Small cap and price buckets — up to ~3 picks per section. Same stock is not repeated across bucket and tier.",
+          mock: { html: '<div class="row"><span class="chip on">Large Cap</span><span class="chip">Mid Cap</span><span class="chip">Below ₹100</span></div>' }
+        },
+        {
+          nav: "Recommendations",
+          title: "Per-stock filters",
+          body: "Bullish signal only; minimum ₹1 expected move; volume ≥ ~0.75× 20-day average; valid bracket stop < buy < target.",
+          mock: { html: '<ul class="step-body" style="margin:0;padding-left:1.2rem"><li>Signal</li><li>Volume</li><li>Bracket + net profit gate</li></ul>' }
+        },
+        {
+          nav: "Recommendations",
+          title: "Entry, target, stop",
+          body: "Entry near close; target capped by model max %; stop below entry. Target may be raised until net profit after charges is positive.",
+          mock: { html: '<p class="step-body" style="margin:0">stop ——— buy ——— target</p>' }
+        },
+        {
+          nav: "Recommendations",
+          title: "Budget allocation",
+          body: "Higher-confidence picks get more weight. Integer shares; total ≤ daily budget. Invalid brackets skipped with same-tier backfill.",
+          mock: { html: '<table class="table-mock"><tr><th>Symbol</th><th>Shares</th><th>INR</th></tr><tr><td>…</td><td>…</td><td>…</td></tr></table>' }
+        },
+        {
+          nav: "Trading",
+          title: "From snapshot to P&L",
+          body: "UI loads snapshot → you Place trade → live polling fills and exits → Trades and Paper trading trend record realized results.",
+          mock: { html: '<div class="flow"><span class="node lit">Snapshot</span><span class="arrow">→</span><span class="node">Bracket</span><span class="arrow">→</span><span class="node lit">P&amp;L</span></div>' }
+        }
+      ]
+    };
+  </script>
+  <script src="player.js"></script>
+</body>
+</html>

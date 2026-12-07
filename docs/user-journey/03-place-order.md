@@ -4,6 +4,8 @@ All orders in this app are **paper** orders stored in PostgreSQL. There are thre
 
 **Live app:** [testnse.streamlit.app](https://testnse.streamlit.app/)
 
+**Animation:** [HTML walkthrough](animations/03-place-order.html) · optional [MP4](videos/03-place-order.mp4)
+
 ---
 
 ## Order types and statuses

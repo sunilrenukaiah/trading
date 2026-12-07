@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Run recommendations walkthrough</title>
+  <link rel="stylesheet" href="shared.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>Navigate</h2>
+      <div id="nav-list"></div>
+      <div class="sidebar-extra">Refresh market data before analysis</div>
+    </aside>
+    <main class="main">
+      <h1 class="journey-title" id="journey-title"></h1>
+      <span class="step-badge" id="step-badge"></span>
+      <h2 class="step-heading" id="step-heading"></h2>
+      <p class="step-body" id="step-body"></p>
+      <div class="mock-panel" id="mock-panel"></div>
+      <div class="controls">
+        <button type="button" id="btn-prev">Previous</button>
+        <button type="button" id="btn-play" class="primary">Pause</button>
+        <button type="button" id="btn-next">Next</button>
+        <div class="progress"><span id="progress-bar"></span></div>
+      </div>
+      <p class="record-hint">Export MP4: <code>python scripts/export_journey_videos.py</code> (requires ffmpeg).</p>
+    </main>
+  </div>
+  <script>
+    window.JOURNEY = {
+      id: "02-run-recommendations",
+      title: "How to run recommendations",
+      steps: [
+        {
+          nav: "Trading",
+          title: "Sync OHLCV",
+          body: "Confirm the database is online, then Refresh market data. Without fresh candles the engine cannot rank patterns or scan symbols.",
+          mock: { html: '<span class="btn-mock pulse">Refresh market data</span><p class="step-body" style="margin:0.75rem 0 0">Check Trading footer → Market data &amp; simulation for date range.</p>' }
+        },
+        {
+          nav: "Pattern backtest",
+          title: "Optional: refresh pattern scores",
+          body: "First-time setup: Pattern backtest → 30-day simulation → Hard refresh. Not required every evening if scores are recent.",
+          mock: { html: '<div class="row"><span class="chip">Today\'s validation</span><span class="chip on">30-day simulation</span></div><span class="btn-mock pulse">Hard refresh</span>' }
+        },
+        {
+          nav: "Recommendations",
+          title: "Open Recommendations",
+          body: "Set Daily trading budget (INR) and Model target max (%) if you want a different upside cap than the default.",
+          mock: { html: '<p class="step-body" style="margin:0">Daily trading budget: <strong>₹50,000</strong> (example)</p>' }
+        },
+        {
+          nav: "Recommendations",
+          title: "Run after 6:00 PM IST",
+          body: "On trading days, click Run recommendation analysis when the evening caption allows. The job runs in the background — watch Background tasks in the sidebar.",
+          mock: { html: '<span class="btn-mock pulse">Run recommendation analysis</span><p class="step-body" style="margin:0.75rem 0 0">Job kind: RECOMMENDATIONS (several minutes on Cloud).</p>' }
+        },
+        {
+          nav: "Recommendations",
+          title: "Review Stock picks",
+          body: "Use Recommendation group radio to view one tier or price bucket at a time. Open Chart for pattern zones; Full details for tax columns.",
+          mock: { html: '<div class="row"><span class="chip on">Large Cap</span><span class="chip">Mid Cap</span><span class="chip">Below ₹100</span></div>' }
+        },
+        {
+          nav: "Recommendations",
+          title: "Check Budget & orders",
+          body: "Switch section to Budget & orders. A red banner means expected profit is negative — do not place until picks or budget change.",
+          mock: { html: '<div class="row"><span class="chip">Stock picks</span><span class="chip on">Budget &amp; orders</span></div>' }
+        },
+        {
+          nav: "Mid day recommendation analysis",
+          title: "Mid-day is separate",
+          body: "Between 11:45 AM and 4:30 PM IST you can Run mid-day analysis after a morning snapshot. It does not replace the evening DB snapshot.",
+          mock: { html: '<span class="btn-mock">Run mid-day analysis</span><p class="step-body" style="margin:0.5rem 0 0">Requires morning run first.</p>' }
+        }
+      ]
+    };
+  </script>
+  <script src="player.js"></script>
+</body>
+</html>
