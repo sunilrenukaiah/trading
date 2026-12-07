@@ -384,6 +384,11 @@ def _apply_completed_job(job: dict[str, Any]) -> None:
             st.session_state["market_sync_last_error"] = "Market sync returned no result."
             return
         st.session_state.pop("market_sync_last_error", None)
+        from ui.helpers import remember_sidebar_latest_sync_date
+
+        remember_sidebar_latest_sync_date(
+            result.get("data_through", result.get("date_end"))
+        )
         st.session_state["market_sync_last_success"] = (
             f"Synced {result.get('candles_upserted', 0)} candles through "
             f"{result.get('data_through', result.get('date_end', '?'))} · "

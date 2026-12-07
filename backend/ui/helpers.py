@@ -39,6 +39,53 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 from ui.async_runner import run_async
 
 
+def _parse_sync_date(value: date | str | None) -> date | None:
+    if value is None:
+        return None
+    if isinstance(value, date):
+        return value
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except ValueError:
+        return None
+
+
+def remember_sidebar_latest_sync_date(value: date | str | None) -> None:
+    """Cache OHLCV-through date for the sidebar caption (session + durable file)."""
+    import streamlit as st
+
+    parsed = _parse_sync_date(value)
+    if parsed is None:
+        return
+    st.session_state["_sidebar_ohlcv_latest_date"] = parsed.isoformat()
+
+
+def render_sidebar_latest_sync_caption(*, db_ready: bool) -> None:
+    """One line under Refresh market data: max synced trade date."""
+    import streamlit as st
+
+    from app.services.market_sync_status import latest_ohlcv_trade_date, load_market_sync_status
+
+    latest = _parse_sync_date(st.session_state.get("_sidebar_ohlcv_latest_date"))
+    if latest is None:
+        payload = load_market_sync_status()
+        latest = _parse_sync_date(payload.get("synced_trade_date"))
+
+    if latest is None and db_ready:
+        try:
+            db_latest = run_async(latest_ohlcv_trade_date, timeout=5, retries=0)
+        except TimeoutError:
+            db_latest = None
+        if db_latest is not None:
+            latest = db_latest
+            st.session_state["_sidebar_ohlcv_latest_date"] = db_latest.isoformat()
+
+    if latest:
+        st.caption(f"Latest synced: **{latest.strftime('%d %b %Y')}**")
+    else:
+        st.caption("Latest synced: —")
+
+
 def _ui_scheduled_jobs_disabled() -> bool:
     """When set (Streamlit Cloud secrets), cron is handled by GitHub Actions instead."""
     import os

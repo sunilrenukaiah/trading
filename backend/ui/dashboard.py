@@ -1051,13 +1051,17 @@ def _render_paper_trading_after_tax_section() -> None:
     )
 
 
-def render_trading_page():
-    if st.session_state.pop("_market_sync_requested", False):
-        if is_any_job_running() and not is_kind_running(JobKind.MARKET_SYNC):
-            st.warning("Wait for the current background task to finish.")
-        elif start_market_sync_job():
-            st.session_state["_market_sync_live_poll"] = True
+def _maybe_start_sidebar_market_sync() -> None:
+    if not st.session_state.pop("_market_sync_requested", False):
+        return
+    if is_any_job_running() and not is_kind_running(JobKind.MARKET_SYNC):
+        st.sidebar.warning("Wait for the current background task to finish.")
+    elif start_market_sync_job():
+        st.session_state["_market_sync_live_poll"] = True
+        st.session_state["last_job_notice"] = "Market data sync started."
 
+
+def render_trading_page():
     sync_jobs_to_session()
 
     sync_running = is_kind_running(JobKind.MARKET_SYNC)
@@ -3050,12 +3054,16 @@ def main():
                 "Market is open — **Refresh market data** updates OHLCV only. "
                 "Bracket exits (target / stop / 3:25 PM) rely on **Live polling** on the Positions tab."
             )
-        if page == "Trading" and db_ready and st.button(
+        if db_ready and st.button(
             "Refresh market data",
             use_container_width=True,
             disabled=is_any_job_running(),
         ):
             st.session_state["_market_sync_requested"] = True
+        if db_ready:
+            from ui.helpers import render_sidebar_latest_sync_caption
+
+            render_sidebar_latest_sync_caption(db_ready=db_ready)
         st.caption(
             "Auto-sync: **3:45 PM** and **6:00 PM IST** (trading days) — "
             "skipped if today's data was already synced after 4 PM."
@@ -3063,6 +3071,9 @@ def main():
         sidebar_job_slot = st.empty()
         sidebar_job_slot.empty()
         run_background_job_watcher(slot=sidebar_job_slot)
+
+    if db_ready:
+        _maybe_start_sidebar_market_sync()
 
     titles = {
         "Trading": "NIFTY Paper Trading",
