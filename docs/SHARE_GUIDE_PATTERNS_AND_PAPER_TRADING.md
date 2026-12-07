@@ -597,6 +597,19 @@ Many post-session blocks need **today’s OHLCV** from **Refresh market data**.
 
 ## 7. Further reading (in repo)
 
+### User journey (step-by-step)
+
+| Guide | Topic |
+|-------|--------|
+| [docs/user-journey/README.md](user-journey/README.md) | Index |
+| [01 — Paper trading](user-journey/01-paper-trading.md) | Brackets, manual, live polling |
+| [02 — Run recommendations](user-journey/02-run-recommendations.md) | Evening analysis workflow |
+| [03 — Place order](user-journey/03-place-order.md) | Bracket and manual placement |
+| [04 — Profit and loss](user-journey/04-profit-and-loss.md) | Where to read P&L |
+| [05 — How recommendations work](user-journey/05-how-recommendations-work.md) | Engine concepts |
+
+### Architecture & ops
+
 | Doc | Topic |
 |-----|--------|
 | `docs/project-architecture/11-paper-trading-and-brackets.md` | Brackets, safeguards, reconcile |
